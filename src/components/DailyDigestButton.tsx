@@ -3,10 +3,11 @@
 import { useAgentStream } from "@/lib/useAgentStream";
 import { ActivityLog } from "./ActivityLog";
 import { DailyDigestView } from "./DailyDigestView";
+import type { DailyDigestData } from "@/lib/types";
 
 export function DailyDigestButton() {
   const { steps, running, structured, run } = useAgentStream("/api/agent/daily-digest");
-  const digest = structured["submit_daily_digest"] as any | undefined;
+  const digest = structured["submit_daily_digest"] as DailyDigestData | undefined;
 
   return (
     <div className="card">
@@ -17,7 +18,8 @@ export function DailyDigestButton() {
         </button>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Agent prejde všetky účty a obchody, zhrnie stav a navrhne odporúčania. Zoznam rizikových účtov a pipeline čísla appka vždy dopočíta priamo z databázy.
+        Agent zhrnie stav a navrhne odporúčania. Obchody uzatvárajúce sa do 7 dní a rizikové účty s otvoreným obchodom
+        appka vždy dopočíta priamo z databázy - digest zámerne neopakuje to, čo už vidíš na dashboarde.
       </p>
       <ActivityLog steps={steps} running={running} />
       {digest && <DailyDigestView digest={digest} />}

@@ -92,3 +92,33 @@ export type ChartData = {
   title: string;
   data: { label: string; value: number }[];
 };
+
+// Obchody, ktoré sa uzatvárajú v najbližších dňoch - nezávisle dopočítané appkou,
+// zámerne INÁ informácia než na dashboarde (ten má len súhrnnú sumu za mesiac).
+export type DealClosingSoon = {
+  deal_id: string;
+  deal_name: string;
+  account_id: string;
+  company_name: string;
+  stage: string;
+  value_eur: number;
+  expected_close_date: string;
+  account_owner: string | null;
+};
+
+// Prienik rizikových účtov (computeAtRiskAccounts) a otvorených obchodov - ukazuje,
+// ktoré rizikové účty majú aj reálny obchodný dopad, aby digest nebol len duplicitou
+// zoznamu na dashboarde/stránke Rizikové účty.
+export type AtRiskWithOpenDeals = RiskAccountRow & {
+  open_deal_value_eur: number;
+  open_deal_count: number;
+};
+
+export type DailyDigestData = {
+  generated_at: string;
+  deals_closing_soon: DealClosingSoon[];
+  deals_closing_soon_value_eur: number;
+  at_risk_with_open_deals: AtRiskWithOpenDeals[];
+  summary: string;
+  recommendations: string[];
+};

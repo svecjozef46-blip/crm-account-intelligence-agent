@@ -1,5 +1,7 @@
 import { getSupabaseAdmin } from "./supabase";
-import type { Note, RiskAccountRow, PipelineStageSummary } from "./types";
+import type { Note, RiskAccountRow, PipelineStageSummary, DealClosingSoon, AtRiskWithOpenDeals } from "./types";
+
+const OPEN_STAGES = ["Prospecting", "Qualification", "Proposal", "Negotiation"];
 
 export const TOOL_DEFINITIONS = [
   {
@@ -69,7 +71,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: "submit_daily_digest",
     description:
-      "Zavolaj na konci pri generovaní denného digestu. Appka si nezávisle od teba dopočíta presný zoznam rizikových účtov a pipeline metriky priamo z databázy - ty len pošli krátke zhrnutie a 2-4 odporúčania.",
+      "Zavolaj na konci pri generovaní denného digestu. Appka si nezávisle od teba dopočíta, ktoré obchody sa uzatvárajú v najbližších 7 dňoch a ktoré rizikové účty majú aj otvorený obchod - ty len pošli krátke zhrnutie a 2-4 odporúčania zamerané na PRIORITY na dnes/tento týždeň (kompletný prehľad všetkých účtov a pipeline je už na dashboarde, digest má priniesť niečo navyše, nie ho opakovať).",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -201,6 +203,77 @@ export async function computeContactRecencyBuckets(
   return buckets.filter((b) => b.count > 0);
 }
 
+// Obchody uzatvárajúce sa v najbližších `daysAhead` dňoch - zámerne INÁ, konkrétnejšia
+// informácia než dashboard (ten ukazuje len súhrnnú €-sumu za celý mesiac). Používa sa
+// v dennom digeste, aby digest priniesol niečo, čo na dashboarde nie je.
+export async function computeDealsClosingSoon(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  daysAhead = 7
+): Promise<DealClosingSoon[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const until = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const [{ data: deals, error: dErr }, { data: accounts, error: aErr }] = await Promise.all([
+    supabase
+      .from("deals")
+      .select("*")
+      .in("stage", OPEN_STAGES)
+      .gte("expected_close_date", today)
+      .lte("expected_close_date", until)
+      .order("expected_close_date", { ascending: true }),
+    supabase.from("accounts").select("account_id, company_name, account_owner"),
+  ]);
+  if (dErr) throw new Error(dErr.message);
+  if (aErr) throw new Error(aErr.message);
+
+  const accountById = new Map((accounts ?? []).map((a) => [a.account_id, a]));
+
+  return (deals ?? []).map((d) => {
+    const acc = accountById.get(d.account_id);
+    return {
+      deal_id: d.deal_id,
+      deal_name: d.deal_name,
+      account_id: d.account_id,
+      company_name: acc?.company_name ?? d.account_id,
+      stage: d.stage,
+      value_eur: Number(d.value_eur ?? 0),
+      expected_close_date: d.expected_close_date,
+      account_owner: acc?.account_owner ?? null,
+    };
+  });
+}
+
+// Prienik rizikových účtov a otvorených obchodov - rizikové účty, ktoré MAJÚ aj reálny
+// obchodný dopad (otvorenú pipeline). Iný, užší a akčnejší pohľad než plný zoznam
+// rizikových účtov na dashboarde/stránke Rizikové účty - preto sa hodí do denného digestu
+// namiesto opakovania toho istého zoznamu.
+export async function computeAtRiskAccountsWithOpenDeals(
+  supabase: ReturnType<typeof getSupabaseAdmin>
+): Promise<AtRiskWithOpenDeals[]> {
+  const [atRisk, { data: deals, error }] = await Promise.all([
+    computeAtRiskAccounts(supabase),
+    supabase.from("deals").select("account_id, stage, value_eur").in("stage", OPEN_STAGES),
+  ]);
+  if (error) throw new Error(error.message);
+
+  const openByAccount = new Map<string, { value: number; count: number }>();
+  for (const d of deals ?? []) {
+    const cur = openByAccount.get(d.account_id) ?? { value: 0, count: 0 };
+    cur.value += Number(d.value_eur ?? 0);
+    cur.count += 1;
+    openByAccount.set(d.account_id, cur);
+  }
+
+  return atRisk
+    .filter((a) => openByAccount.has(a.account_id))
+    .map((a) => ({
+      ...a,
+      open_deal_value_eur: Math.round(openByAccount.get(a.account_id)!.value),
+      open_deal_count: openByAccount.get(a.account_id)!.count,
+    }))
+    .sort((x, y) => y.open_deal_value_eur - x.open_deal_value_eur);
+}
+
 export async function executeTool(name: string, input: any): Promise<any> {
   const supabase = getSupabaseAdmin();
 
@@ -268,25 +341,17 @@ export async function executeTool(name: string, input: any): Promise<any> {
     }
 
     case "submit_daily_digest": {
-      const [atRiskAccounts, pipelineByStage] = await Promise.all([
-        computeAtRiskAccounts(supabase),
-        computePipelineByStage(supabase),
+      const [dealsClosingSoon, atRiskWithOpenDeals] = await Promise.all([
+        computeDealsClosingSoon(supabase, 7),
+        computeAtRiskAccountsWithOpenDeals(supabase),
       ]);
-
-      const openStages = ["Prospecting", "Qualification", "Proposal", "Negotiation"];
-      const openPipelineValue = pipelineByStage
-        .filter((s) => openStages.includes(s.stage))
-        .reduce((sum, s) => sum + s.value_eur, 0);
-      const closedWon = pipelineByStage.find((s) => s.stage === "Closed Won")?.count ?? 0;
-      const closedLost = pipelineByStage.find((s) => s.stage === "Closed Lost")?.count ?? 0;
-      const winRate = closedWon + closedLost > 0 ? Math.round((closedWon / (closedWon + closedLost)) * 100) : 0;
+      const dealsClosingSoonValue = Math.round(dealsClosingSoon.reduce((sum, d) => sum + d.value_eur, 0));
 
       const digest = {
         generated_at: new Date().toISOString(),
-        at_risk_accounts: atRiskAccounts,
-        pipeline_by_stage: pipelineByStage,
-        open_pipeline_value_eur: Math.round(openPipelineValue),
-        win_rate_pct: winRate,
+        deals_closing_soon: dealsClosingSoon,
+        deals_closing_soon_value_eur: dealsClosingSoonValue,
+        at_risk_with_open_deals: atRiskWithOpenDeals,
         summary: input.summary,
         recommendations: input.recommendations ?? [],
       };
@@ -296,8 +361,15 @@ export async function executeTool(name: string, input: any): Promise<any> {
         ``,
         input.summary,
         ``,
-        `### Rizikové účty (${atRiskAccounts.length})`,
-        ...atRiskAccounts.map((a) => `- ${a.company_name} (${a.account_id}) - ${a.reason}`),
+        `### Obchody na uzavretie do 7 dní (${dealsClosingSoon.length}, spolu ${dealsClosingSoonValue} €)`,
+        ...dealsClosingSoon.map(
+          (d) => `- ${d.deal_name} - ${d.company_name} - ${d.value_eur} € - uzavretie ${d.expected_close_date}`
+        ),
+        ``,
+        `### Rizikové účty s otvoreným obchodom (${atRiskWithOpenDeals.length})`,
+        ...atRiskWithOpenDeals.map(
+          (a) => `- ${a.company_name} - ${a.reason} - otvorené obchody v hodnote ${a.open_deal_value_eur} €`
+        ),
         ``,
         `### Odporúčania`,
         ...(input.recommendations ?? []).map((r: string) => `- ${r}`),
