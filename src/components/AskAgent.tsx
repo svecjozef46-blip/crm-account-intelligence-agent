@@ -15,8 +15,10 @@ import type { ChartData } from "@/lib/types";
 export function AskAgent() {
   const [question, setQuestion] = useState("");
   const [askedQuestion, setAskedQuestion] = useState("");
+  const [dismissed, setDismissed] = useState(false);
   const { steps, running, finalText, structured, run } = useAgentStream("/api/agent/ask");
   const chart = structured["show_chart"] as ChartData | undefined;
+  const hasOutput = !dismissed && (steps.length > 0 || running);
 
   const examples = [
     "ktoré účty sú rizikové a prečo?",
@@ -35,6 +37,7 @@ export function AskAgent() {
           e.preventDefault();
           if (!question.trim() || running) return;
           setAskedQuestion(question.trim());
+          setDismissed(false);
           run({ question });
         }}
       >
@@ -63,26 +66,40 @@ export function AskAgent() {
         ))}
       </div>
 
-      <ActivityLog steps={steps} running={running} />
+      {hasOutput && (
+        <>
+          <div className="output-close-row">
+            <button
+              type="button"
+              className="btn btn-secondary btn-close-output"
+              onClick={() => setDismissed(true)}
+            >
+              ✕ Zavrieť výstup
+            </button>
+          </div>
 
-      {finalText && (
-        <AgentAnswer label="Odpoveď agenta" text={finalText}>
-          {chart && <BarChart title={chart.title} data={chart.data} />}
-          <ShareBar
-            subject={`Account Intelligence Agent - odpoveď: ${askedQuestion}`}
-            shareText={[
-              `Otázka: ${askedQuestion}`,
-              ``,
-              finalText,
-              chart && chart.data.length > 0
-                ? `\n${chart.title}\n${chart.data.map((d) => `- ${d.label}: ${d.value}`).join("\n")}`
-                : "",
-            ].join("\n")}
-            pdfEndpoint="/api/agent/ask/pdf"
-            pdfPayload={{ question: askedQuestion, answer: finalText, chart: chart ?? null }}
-            pdfFilename="odpoved-agenta.pdf"
-          />
-        </AgentAnswer>
+          <ActivityLog steps={steps} running={running} />
+
+          {finalText && (
+            <AgentAnswer label="Odpoveď agenta" text={finalText}>
+              {chart && <BarChart title={chart.title} data={chart.data} />}
+              <ShareBar
+                subject={`Account Intelligence Agent - odpoveď: ${askedQuestion}`}
+                shareText={[
+                  `Otázka: ${askedQuestion}`,
+                  ``,
+                  finalText,
+                  chart && chart.data.length > 0
+                    ? `\n${chart.title}\n${chart.data.map((d) => `- ${d.label}: ${d.value}`).join("\n")}`
+                    : "",
+                ].join("\n")}
+                pdfEndpoint="/api/agent/ask/pdf"
+                pdfPayload={{ question: askedQuestion, answer: finalText, chart: chart ?? null }}
+                pdfFilename="odpoved-agenta.pdf"
+              />
+            </AgentAnswer>
+          )}
+        </>
       )}
     </div>
   );

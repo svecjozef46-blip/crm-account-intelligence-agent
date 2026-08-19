@@ -21,9 +21,13 @@ const fmtEur = (n: number) => Number(n).toLocaleString("sk-SK", { maximumFractio
 export default function AccountDetailPage({ params }: { params: { id: string } }) {
   const [data, setData] = useState<AccountDetailData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [briefDismissed, setBriefDismissed] = useState(false);
+  const [emailDismissed, setEmailDismissed] = useState(false);
 
   const brief = useAgentStream("/api/agent/ai-brief");
   const email = useAgentStream("/api/agent/followup-email");
+  const briefHasOutput = !briefDismissed && (brief.steps.length > 0 || brief.running);
+  const emailHasOutput = !emailDismissed && (email.steps.length > 0 || email.running);
 
   useEffect(() => {
     fetch(`/api/accounts/${params.id}`)
@@ -58,10 +62,24 @@ export default function AccountDetailPage({ params }: { params: { id: string } }
         <div className="card-header-row">
           <h1 style={{ margin: 0 }}>{account.company_name}</h1>
           <div className="btn-row">
-            <button className="btn btn-primary" disabled={brief.running} onClick={() => brief.run({ account_id: account.account_id })}>
+            <button
+              className="btn btn-primary"
+              disabled={brief.running}
+              onClick={() => {
+                setBriefDismissed(false);
+                brief.run({ account_id: account.account_id });
+              }}
+            >
               {brief.running ? "Pripravujem..." : "AI Brief"}
             </button>
-            <button className="btn btn-gold" disabled={email.running} onClick={() => email.run({ account_id: account.account_id })}>
+            <button
+              className="btn btn-gold"
+              disabled={email.running}
+              onClick={() => {
+                setEmailDismissed(false);
+                email.run({ account_id: account.account_id });
+              }}
+            >
               {email.running ? "Navrhujem..." : "Navrhni follow-up e-mail"}
             </button>
           </div>
@@ -76,14 +94,24 @@ export default function AccountDetailPage({ params }: { params: { id: string } }
           <div className="detail-item"><div className="label">Otvorená pipeline</div><div className="value">{fmtEur(openPipeline)}</div></div>
         </div>
 
-        {(brief.steps.length > 0 || brief.running) && (
+        {briefHasOutput && (
           <>
+            <div className="output-close-row">
+              <button type="button" className="btn btn-secondary btn-close-output" onClick={() => setBriefDismissed(true)}>
+                ✕ Zavrieť výstup
+              </button>
+            </div>
             <ActivityLog steps={brief.steps} running={brief.running} />
             {brief.finalText && <AgentAnswer label="AI Brief" text={brief.finalText} />}
           </>
         )}
-        {(email.steps.length > 0 || email.running) && (
+        {emailHasOutput && (
           <>
+            <div className="output-close-row">
+              <button type="button" className="btn btn-secondary btn-close-output" onClick={() => setEmailDismissed(true)}>
+                ✕ Zavrieť výstup
+              </button>
+            </div>
             <ActivityLog steps={email.steps} running={email.running} />
             {email.finalText && <AgentAnswer label="Návrh follow-up e-mailu" text={email.finalText} />}
           </>

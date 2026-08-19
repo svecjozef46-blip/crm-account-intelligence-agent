@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="app-header-inner">
             <span className="app-title">
               <span className="app-title-mark">◆</span> Account Intelligence Agent
+              <span className="app-title-badge">CRM</span>
             </span>
             <nav className="app-nav">
               <Link href="/">Dashboard</Link>
