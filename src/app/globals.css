@@ -1,0 +1,310 @@
+:root {
+  --violet: #4a3aa7;
+  --violet-ink: #332876;
+  --violet-bg: #efedfa;
+  --violet-line: #6f5fc4;
+  --gold: #b8860b;
+  --gold-ink: #8a6508;
+  --gold-bg: #fbf1da;
+
+  --ink: #1c2430;
+  --ink-secondary: #57596b;
+  --ink-muted: #8d8fa3;
+  --surface: #ffffff;
+  --surface-alt: #f7f6fb;
+  --border: #e6e4f0;
+
+  --crit-bg: #fbe7e4; --crit-ink: #a3271e; --crit-line: #d03b3b;
+  --warn-bg: #fff6e0; --warn-ink: #8a5b00; --warn-line: #fab219;
+  --ok-bg: #e5f6ee; --ok-ink: #0c6b47; --ok-line: #1baf7a;
+  --blue-bg: #eaf2fc; --blue-ink: #1b4f91; --blue: #2a78d6;
+
+  /* sekvenčná modrá rampa (dataviz skill, validovaná) - pre poradie pipeline štádií */
+  --seq-100: #cde2fb; --seq-250: #86b6ef; --seq-400: #3987e5; --seq-500: #256abf; --seq-600: #184f95;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--surface-alt);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.demo-banner {
+  background: var(--gold-bg);
+  color: var(--gold-ink);
+  text-align: center;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #ecd9ab;
+}
+
+.app-header {
+  background: linear-gradient(135deg, var(--violet) 0%, var(--violet-ink) 100%);
+  color: #fff;
+}
+.app-header-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.app-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.app-title-mark { color: var(--gold); font-size: 15px; }
+.app-nav { display: flex; gap: 18px; }
+.app-nav a { color: rgba(255,255,255,0.85); text-decoration: none; font-size: 14px; font-weight: 600; }
+.app-nav a:hover { color: #fff; }
+
+.app-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1, h2, h3 { color: var(--ink); }
+h1 { font-size: 22px; margin: 0 0 6px; }
+h2 { font-size: 16px; }
+h3 { font-size: 14px; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .02em; color: var(--ink-secondary); }
+
+.muted { color: var(--ink-secondary); font-size: 13px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+/* ---------- Hero + KPI (dashboard "wow" úvod) ---------- */
+.hero-panel {
+  background: linear-gradient(135deg, var(--violet) 0%, var(--violet-ink) 100%);
+  border-radius: 16px;
+  padding: 26px 28px;
+  margin-bottom: 20px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.hero-panel::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 88% -10%, rgba(184,134,11,0.35), transparent 55%);
+  pointer-events: none;
+}
+.hero-title { font-size: 20px; font-weight: 700; margin: 0 0 4px; position: relative; }
+.hero-sub { font-size: 13px; color: rgba(255,255,255,0.78); margin: 0; max-width: 620px; position: relative; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin: 20px 0 4px;
+  position: relative;
+}
+.kpi-card {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 12px;
+  padding: 14px 16px;
+  backdrop-filter: blur(2px);
+}
+.kpi-num { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: #fff; font-variant-numeric: tabular-nums; }
+.kpi-label { font-size: 11.5px; color: rgba(255,255,255,0.72); margin-top: 3px; }
+.kpi-card.accent .kpi-num { color: var(--gold); }
+
+/* ---------- Radial gauge (win rate) - nový typ grafu, iný od Farma BarChartu ---------- */
+.gauge-wrap { display: flex; align-items: center; gap: 16px; }
+.gauge-figure { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
+.gauge-figure svg { transform: rotate(-90deg); }
+.gauge-value {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: var(--violet-ink);
+}
+.gauge-caption { font-size: 12.5px; color: var(--ink-secondary); max-width: 200px; }
+.gauge-caption b { color: var(--ink); }
+
+/* ---------- Pipeline funnel (sekvenčná rampa podľa poradia štádií) ---------- */
+.funnel { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 4px; }
+.funnel-row { display: grid; grid-template-columns: 120px 1fr 84px; align-items: center; gap: 10px; }
+.funnel-label { font-size: 12.5px; color: var(--ink-secondary); font-weight: 600; }
+.funnel-track { background: var(--surface-alt); border-radius: 6px; height: 22px; overflow: hidden; }
+.funnel-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; transition: width .3s ease; }
+.funnel-count { font-size: 12px; font-weight: 700; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.funnel-row.won .funnel-fill { background: var(--ok-line); }
+.funnel-row.lost .funnel-fill { background: var(--crit-line); }
+
+/* ---------- Kanban pipeline board (interaktívny, iná grafika ako Farma) ---------- */
+.kanban-board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; margin-top: 6px; }
+.kanban-col {
+  flex: 0 0 216px; background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 80px;
+}
+.kanban-col-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 4px; }
+.kanban-col-title { font-size: 11.5px; font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: .02em; }
+.kanban-col-count { font-size: 10.5px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); color: var(--ink-secondary); border-radius: 20px; padding: 1px 7px; }
+.deal-card {
+  background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--violet-line);
+  border-radius: 8px; padding: 9px 11px; font-size: 12.5px; cursor: default; transition: box-shadow .12s;
+}
+.deal-card:hover { box-shadow: 0 2px 8px rgba(74,58,167,.12); }
+.deal-card .deal-name { font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+.deal-card .deal-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-muted); }
+.deal-card .deal-value { font-weight: 700; color: var(--violet-ink); }
+.kanban-col.won .deal-card { border-left-color: var(--ok-line); }
+.kanban-col.lost .deal-card { border-left-color: var(--crit-line); opacity: .75; }
+
+.filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.filters select, .filters input {
+  padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; color: var(--ink-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:hover td { background: var(--surface-alt); }
+a.row-link { color: var(--violet); text-decoration: none; font-weight: 600; }
+a.row-link:hover { text-decoration: underline; }
+
+.badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+.badge-crit { background: var(--crit-bg); color: var(--crit-ink); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.badge-blue { background: var(--blue-bg); color: var(--blue-ink); }
+.badge-violet { background: var(--violet-bg); color: var(--violet-ink); }
+.badge-neutral { background: var(--surface-alt); color: var(--ink-secondary); }
+
+.btn { border: none; border-radius: 8px; padding: 9px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.btn-primary { background: var(--violet); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--violet-ink); }
+.btn-gold { background: var(--gold); color: #fff; }
+.btn-gold:hover:not(:disabled) { background: var(--gold-ink); }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn-secondary { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ask-agent .ask-input {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 14px; font-family: inherit; resize: vertical; margin-bottom: 8px;
+}
+.examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip {
+  background: var(--surface-alt); border: 1px solid var(--border); border-radius: 20px;
+  padding: 5px 12px; font-size: 12px; color: var(--ink-secondary); cursor: pointer;
+}
+.chip:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
+
+.activity-log {
+  background: #14101f; border-radius: 8px; margin-top: 14px; overflow: hidden;
+  border: 1px solid #2a2340;
+}
+.activity-log-header {
+  background: #1c1730; color: #a79ccb; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .05em; padding: 8px 12px; display: flex; align-items: center; gap: 8px;
+  font-family: "Consolas", "SFMono-Regular", monospace;
+}
+.pulse-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #1baf7a;
+  animation: pulse 1.2s infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+.activity-log-body { padding: 10px 12px; max-height: 320px; overflow-y: auto; font-family: "Consolas", "SFMono-Regular", monospace; font-size: 12.5px; }
+.activity-line { color: #d8d2eb; padding: 3px 0; display: flex; gap: 8px; align-items: flex-start; animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
+.activity-icon { color: #8f7ee8; flex-shrink: 0; }
+.activity-tool_call .activity-icon { color: #8f7ee8; }
+.activity-tool_result .activity-icon { color: #1baf7a; }
+.activity-write .activity-icon { color: #d6a419; }
+.activity-structured .activity-icon { color: #e87ba4; }
+.activity-final .activity-icon { color: #d6a419; }
+.activity-error .activity-icon { color: #f85149; }
+.activity-detail { color: #786e9c; font-size: 11px; margin-top: 2px; margin-left: 20px; word-break: break-all; }
+
+.agent-answer { margin-top: 14px; background: var(--violet-bg); border: 1px solid #d9d3f2; border-radius: 8px; padding: 14px 16px; }
+.agent-answer-label { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--violet-ink); font-weight: 700; margin-bottom: 8px; }
+
+/* Vykreslený Markdown z odpovede agenta (AI Brief, follow-up e-mail, denný digest, odpoveď na otázku) -
+   namiesto surového textu s viditeľnými ## a ** dostane appka skutočné nadpisy a zoznamy. */
+.agent-answer-markdown { font-size: 13.5px; color: var(--ink); line-height: 1.6; }
+.agent-answer-markdown > *:first-child { margin-top: 0; }
+.agent-answer-markdown > *:last-child { margin-bottom: 0; }
+.agent-answer-markdown h1, .agent-answer-markdown h2, .agent-answer-markdown h3 {
+  color: var(--violet-ink); font-weight: 700; margin: 14px 0 6px; text-transform: none; letter-spacing: normal;
+}
+.agent-answer-markdown h1 { font-size: 16px; }
+.agent-answer-markdown h2 { font-size: 14.5px; }
+.agent-answer-markdown h3 { font-size: 13.5px; }
+.agent-answer-markdown p { margin: 0 0 10px; }
+.agent-answer-markdown ul, .agent-answer-markdown ol { margin: 0 0 10px; padding-left: 20px; }
+.agent-answer-markdown li { margin-bottom: 4px; }
+.agent-answer-markdown strong { color: var(--violet-ink); font-weight: 700; }
+.agent-answer-markdown code {
+  background: rgba(74,58,167,0.08); padding: 1px 5px; border-radius: 4px;
+  font-family: "Consolas", "SFMono-Regular", monospace; font-size: 12px;
+}
+.agent-answer-markdown blockquote {
+  border-left: 3px solid var(--violet-line); margin: 0 0 10px; padding: 2px 12px; color: var(--ink-secondary);
+}
+
+.bar-chart { margin: 4px 0 16px; }
+.bar-chart-title { font-size: 12px; font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 8px; }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-bottom: 6px; }
+.detail-item .label { font-size: 11px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.detail-item .value { font-size: 13.5px; font-weight: 600; }
+
+.empty-note {
+  background: var(--surface-alt); border: 1px dashed var(--border); border-radius: 8px;
+  padding: 12px 16px; font-size: 12.5px; color: var(--ink-secondary);
+}
+
+/* ---------- Donut chart (rozdelenie účtov podľa doby od posledného kontaktu) ---------- */
+.donut-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.donut-figure { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+.donut-center {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--ink-secondary); text-align: center; padding: 0 20px;
+}
+.donut-legend { display: flex; flex-direction: column; gap: 7px; }
+.donut-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.donut-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.donut-legend-label { color: var(--ink); min-width: 110px; }
+.donut-legend-value { color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+.risk-preview-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.risk-preview-row:last-child { border-bottom: none; }
+
+.risk-table-page table td, .risk-table-page table th { white-space: nowrap; }
+.risk-table-page table td.reason-cell { white-space: normal; max-width: 320px; }
+
+.risk-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.risk-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: var(--crit-bg); border: 1px solid #f2cfc9; border-radius: 8px; padding: 9px 12px;
+}
+.risk-row .risk-company { font-weight: 600; font-size: 13px; color: var(--ink); }
+.risk-row .risk-reason { font-size: 11.5px; color: var(--crit-ink); }
+
+@media (max-width: 640px) {
+  .detail-grid { grid-template-columns: 1fr; }
+  table { font-size: 12px; }
+  .funnel-row { grid-template-columns: 96px 1fr 64px; }
+}
